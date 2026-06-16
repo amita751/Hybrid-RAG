@@ -1,0 +1,10 @@
+chromadb
+sentence-transformers
+rank-bm25
+streamlit
+google-generativeai
+pypdf
+numpy
+pandas
+torch
+python-dotenv
