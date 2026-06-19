@@ -20,4 +20,4 @@ class Reranker:
             reverse=True
         )
 
-        return ranked[:top_k]
+        return [(chunk, float(score)) for chunk, score in ranked[:top_k]]

@@ -6,7 +6,6 @@ from src.reranker import Reranker
 class HybridRetriever:
 
     def __init__(self, chunks, vector_store, embedder):
-
         self.chunks = chunks
         self.vector_store = vector_store
         self.embedder = embedder
@@ -15,37 +14,31 @@ class HybridRetriever:
         self.rrf = RRFFusion()
         self.reranker = Reranker()
 
-    # -------------------------
-    # VECTOR SEARCH (FIXED)
-    # -------------------------
     def vector_search(self, query, top_k=10):
-
-        query_embedding = self.embedder.model.encode(query)
-
+        query_embedding = self.embedder.model.encode(
+            query,
+            convert_to_numpy=True,
+        )
         return self.vector_store.search(query_embedding, top_k)
 
-    # -------------------------
-    # BM25 SEARCH
-    # -------------------------
     def bm25_search(self, query, top_k=10):
         return self.bm25.search(query, top_k)
 
-    # -------------------------
-    # FINAL HYBRID PIPELINE
-    # -------------------------
     def hybrid_search(self, query, top_k=5):
+        retrieve_k = max(top_k * 2, 10)
 
-        # Step 1: Retrieve
-        vector_results = self.vector_search(query, top_k=10)
-        bm25_results = self.bm25_search(query, top_k=10)
+        vector_results = self.vector_search(query, top_k=retrieve_k)
+        bm25_results = self.bm25_search(query, top_k=retrieve_k)
 
-        # Step 2: RRF Fusion
-        fused = self.rrf.fuse(vector_results, bm25_results, top_k=10)
+        if not vector_results and not bm25_results:
+            return []
 
-        # Step 3: Extract chunks only
-        fused_chunks = [item[0] for item in fused]
+        fused = self.rrf.fuse(vector_results, bm25_results, top_k=retrieve_k)
+        if not fused:
+            fallback = vector_results or bm25_results
+            return [(chunk, float(score)) for chunk, score in fallback[:top_k]]
 
-        # Step 4: Cross-encoder rerank
-        final = self.reranker.rerank(query, fused_chunks, top_k)
+        fused_chunks = [chunk for chunk, _score in fused]
 
-        return final
+        reranked = self.reranker.rerank(query, fused_chunks, top_k)
+        return [(chunk, float(score)) for chunk, score in reranked]

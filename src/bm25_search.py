@@ -1,30 +1,36 @@
+import re
+
 from rank_bm25 import BM25Okapi
+
+_TOKEN_PATTERN = re.compile(r"\b\w+\b")
 
 
 class BM25Retriever:
 
     def __init__(self, chunks):
+        self.chunks = list(chunks)
+        self.tokenized_chunks = [self._tokenize(chunk) for chunk in self.chunks]
+        self.bm25 = BM25Okapi(self.tokenized_chunks) if self.chunks else None
 
-        self.chunks = chunks
-
-        # tokenize documents
-        self.tokenized_chunks = [
-            chunk.lower().split()
-            for chunk in chunks
-        ]
-
-        self.bm25 = BM25Okapi(self.tokenized_chunks)
+    def _tokenize(self, text):
+        return _TOKEN_PATTERN.findall(text.lower())
 
     def search(self, query, top_k=5):
+        if not self.chunks or self.bm25 is None:
+            return []
 
-        tokenized_query = query.lower().split()
+        tokenized_query = self._tokenize(query)
+        if not tokenized_query:
+            return [(chunk, 0.0) for chunk in self.chunks[:top_k]]
 
         scores = self.bm25.get_scores(tokenized_query)
-
-        ranked = sorted(
-            zip(self.chunks, scores),
-            key=lambda x: x[1],
-            reverse=True
+        ranked_indices = sorted(
+            range(len(scores)),
+            key=lambda i: scores[i],
+            reverse=True,
         )
 
-        return ranked[:top_k]
+        return [
+            (self.chunks[idx], float(scores[idx]))
+            for idx in ranked_indices[:top_k]
+        ]

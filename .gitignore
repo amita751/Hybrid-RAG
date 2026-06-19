@@ -1,5 +1,13 @@
+# Environments
 venv/
-__pycache__/
 .env
-*.pyc
+
+# Local App Runtime Data
 chroma_db/
+data/
+docs/
+
+# Local Backups & Cache
+backup_working_version/
+__pycache__/
+*.pyc

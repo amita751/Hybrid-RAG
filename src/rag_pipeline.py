@@ -33,3 +33,5 @@ class RAGPipeline:
             "context_used": context,
             "sources": results
         }
+    def create_rag(chunks, vector_store, embedder, api_key):
+        return RAGPipeline(chunks, vector_store, embedder, api_key)

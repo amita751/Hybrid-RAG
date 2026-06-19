@@ -1,7 +1,7 @@
 chromadb
 sentence-transformers
 rank-bm25
-streamlit
+flask
 google-generativeai
 pypdf
 numpy
